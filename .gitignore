@@ -4,6 +4,8 @@ dist/
 build/
 .vite/
 coverage/
+playwright-report/
+test-results/
 
 # .NET
 bin/

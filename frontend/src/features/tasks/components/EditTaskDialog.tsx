@@ -6,9 +6,11 @@ type EditTaskDialogProps = {
   task: TaskItem
   isSaving: boolean
   error: string | null
+  successMessage: string | null
   fieldErrors: Record<string, string[]>
   onCancel: () => void
   onChange: () => void
+  onSuccess: () => void
   onSubmit: (input: TaskMutationInput) => Promise<boolean>
 }
 
@@ -32,9 +34,11 @@ export function EditTaskDialog({
   task,
   isSaving,
   error,
+  successMessage,
   fieldErrors,
   onCancel,
   onChange,
+  onSuccess,
   onSubmit,
 }: EditTaskDialogProps) {
   const [formState, setFormState] = useState<EditFormState>(() =>
@@ -67,7 +71,7 @@ export function EditTaskDialog({
     })
 
     if (updated) {
-      onCancel()
+      onSuccess()
     }
   }
 
@@ -87,6 +91,11 @@ export function EditTaskDialog({
           require a description.
         </p>
 
+        {successMessage ? (
+          <div className="notice notice-success" aria-live="polite">
+            {successMessage}
+          </div>
+        ) : null}
         {error ? <div className="notice notice-error">{error}</div> : null}
 
         <div className="field-grid field-grid-compact">

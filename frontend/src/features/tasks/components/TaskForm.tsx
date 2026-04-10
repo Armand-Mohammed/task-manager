@@ -5,6 +5,7 @@ import type { TaskMutationInput, TaskStatus } from '../types/taskTypes'
 type TaskFormProps = {
   isSubmitting: boolean
   error: string | null
+  successMessage: string | null
   fieldErrors: Record<string, string[]>
   onChange: () => void
   onSubmit: (input: TaskMutationInput) => Promise<boolean>
@@ -20,6 +21,7 @@ const initialState = {
 export function TaskForm({
   isSubmitting,
   error,
+  successMessage,
   fieldErrors,
   onChange,
   onSubmit,
@@ -65,6 +67,11 @@ export function TaskForm({
       </div>
 
       <div className="field-grid">
+        {successMessage ? (
+          <div className="notice notice-success field-wide" aria-live="polite">
+            {successMessage}
+          </div>
+        ) : null}
         {error ? <div className="notice notice-error field-wide">{error}</div> : null}
 
         <label className="field">

@@ -25,7 +25,10 @@ export function TaskListItem({
   const overdue = isOverdue(task)
 
   return (
-    <article className={overdue ? 'task-card task-card-overdue' : 'task-card'}>
+    <article
+      className={overdue ? 'task-card task-card-overdue' : 'task-card'}
+      data-testid="task-card"
+    >
       <div className="task-card-header">
         <div>
           <div className="task-meta-row">
