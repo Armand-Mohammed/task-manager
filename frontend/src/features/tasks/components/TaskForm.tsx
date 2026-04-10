@@ -4,7 +4,9 @@ import type { TaskMutationInput, TaskStatus } from '../types/taskTypes'
 
 type TaskFormProps = {
   isSubmitting: boolean
+  error: string | null
   fieldErrors: Record<string, string[]>
+  onChange: () => void
   onSubmit: (input: TaskMutationInput) => Promise<boolean>
 }
 
@@ -17,10 +19,23 @@ const initialState = {
 
 export function TaskForm({
   isSubmitting,
+  error,
   fieldErrors,
+  onChange,
   onSubmit,
 }: TaskFormProps) {
   const [formState, setFormState] = useState(initialState)
+
+  const updateField = <T extends keyof typeof initialState>(
+    field: T,
+    value: (typeof initialState)[T],
+  ) => {
+    onChange()
+    setFormState((current) => ({
+      ...current,
+      [field]: value,
+    }))
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -50,16 +65,13 @@ export function TaskForm({
       </div>
 
       <div className="field-grid">
+        {error ? <div className="notice notice-error field-wide">{error}</div> : null}
+
         <label className="field">
           <span>Title</span>
           <input
             value={formState.title}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                title: event.target.value,
-              }))
-            }
+            onChange={(event) => updateField('title', event.target.value)}
             placeholder="Finish reviewer-ready frontend"
           />
           {fieldErrors.title ? (
@@ -72,10 +84,7 @@ export function TaskForm({
           <select
             value={formState.status}
             onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                status: event.target.value as TaskStatus,
-              }))
+              updateField('status', event.target.value as TaskStatus)
             }
           >
             <option value="todo">To do</option>
@@ -91,15 +100,13 @@ export function TaskForm({
           <span>Description</span>
           <textarea
             value={formState.description}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                description: event.target.value,
-              }))
-            }
+            onChange={(event) => updateField('description', event.target.value)}
             rows={4}
             placeholder="Add the detail that makes the task actionable."
           />
+          <small className="field-hint">
+            Required when the status is set to To do.
+          </small>
           {fieldErrors.description ? (
             <small>{fieldErrors.description[0]}</small>
           ) : null}
@@ -110,12 +117,7 @@ export function TaskForm({
           <input
             type="date"
             value={formState.dueDate}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                dueDate: event.target.value,
-              }))
-            }
+            onChange={(event) => updateField('dueDate', event.target.value)}
           />
         </label>
       </div>

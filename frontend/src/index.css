@@ -212,6 +212,10 @@ button {
   color: var(--danger);
 }
 
+.field-hint {
+  color: var(--ink-muted);
+}
+
 .button {
   border: 0;
   border-radius: 999px;
@@ -356,6 +360,12 @@ button {
   margin: 1rem 0;
 }
 
+.task-card-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 .task-card-due {
   text-align: right;
 }
@@ -376,9 +386,18 @@ button {
   background: rgba(255, 255, 255, 0.96);
 }
 
+.dialog-card-wide {
+  width: min(100%, 760px);
+}
+
 .dialog-copy {
   margin: 0.9rem 0 1.25rem;
   color: var(--ink-soft);
+}
+
+.field-grid-compact {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
 }
 
 @media (max-width: 900px) {

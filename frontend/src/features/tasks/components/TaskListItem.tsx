@@ -9,6 +9,7 @@ type TaskListItemProps = {
   task: TaskItem
   isUpdating: boolean
   isDeleting: boolean
+  onEditClick: () => void
   onStatusChange: (status: TaskStatus) => Promise<boolean>
   onDeleteClick: () => void
 }
@@ -17,6 +18,7 @@ export function TaskListItem({
   task,
   isUpdating,
   isDeleting,
+  onEditClick,
   onStatusChange,
   onDeleteClick,
 }: TaskListItemProps) {
@@ -36,14 +38,24 @@ export function TaskListItem({
           </div>
           <h3>{task.title}</h3>
         </div>
-        <button
-          type="button"
-          className="button button-ghost"
-          onClick={onDeleteClick}
-          disabled={isDeleting}
-        >
-          {isDeleting ? 'Deleting...' : 'Delete'}
-        </button>
+        <div className="task-card-actions">
+          <button
+            type="button"
+            className="button button-ghost"
+            onClick={onEditClick}
+            disabled={isUpdating || isDeleting}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="button button-ghost"
+            onClick={onDeleteClick}
+            disabled={isDeleting}
+          >
+            {isDeleting ? 'Deleting...' : 'Delete'}
+          </button>
+        </div>
       </div>
 
       <p className="task-description">
