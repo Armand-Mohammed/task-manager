@@ -25,6 +25,14 @@ Target services:
 - backend
 - postgres
 
+## Docker status
+The application source is wired for Docker Compose with:
+- PostgreSQL on `5432`
+- backend API on `8080`
+- frontend on `5173`
+
+To run the full stack locally, Docker Desktop or another Docker Engine-compatible runtime must be installed and running on the machine first.
+
 ## Current verified workflow
 The current foundation is verified with:
 
@@ -87,6 +95,7 @@ Simple layered architecture:
 - `POST /tasks`
 - `PUT /tasks/{id}`
 - `DELETE /tasks/{id}`
+- `GET /health`
 
 ## Backend rules implemented
 - task titles are trimmed and cannot be empty after trimming
