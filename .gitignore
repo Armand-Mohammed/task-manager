@@ -1,0 +1,35 @@
+# Build / tooling
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker local data
+postgres-data/
+
+# Codex-only local guidance
+AGENTS.md
+.codex/
+docs/planning/
