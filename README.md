@@ -13,25 +13,23 @@ This project is intentionally designed to be:
 - aligned to the coding challenge requirements
 - structured cleanly without unnecessary complexity
 
-## Reviewer experience
-The target reviewer experience for the completed challenge is:
+## Quick start
+The primary reviewer path is:
 
 ```bash
 docker compose up --build
 ```
 
-Target services:
-- frontend
-- backend
-- postgres
+Then open:
+- frontend: `http://localhost:5173`
+- Swagger: `http://localhost:8080/swagger`
 
-## Docker status
-The application source is wired for Docker Compose with:
-- PostgreSQL on `5432`
-- backend API on `8080`
+Services started by Docker Compose:
 - frontend on `5173`
+- backend API on `8080`
+- PostgreSQL on `5432`
 
-To run the full stack locally, Docker Desktop or another Docker Engine-compatible runtime must be installed and running on the machine first.
+Docker Desktop or another Docker Engine-compatible runtime must be installed and running first.
 
 ## Current verified workflow
 The current foundation is verified with:
@@ -60,6 +58,13 @@ The Playwright smoke test covers the reviewer-facing browser flow for:
 - edit task
 - delete task
 
+## Persistence
+Tasks are persisted in PostgreSQL through EF Core and stored in the Docker named volume `postgres-data`.
+
+This means:
+- `docker compose down` keeps task data
+- `docker compose down -v` removes task data
+
 ## Local debugging in VS Code
 The repository includes a VS Code backend launch configuration that uses the local .NET 8 SDK installed at `C:\Users\Arman\.dotnet`.
 
@@ -81,6 +86,7 @@ If VS Code was already open before the local .NET 8 SDK was installed, reload th
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger`
+- Health: `http://localhost:8080/health`
 
 ## Environment and ports
 - `ASPNETCORE_ENVIRONMENT=Development`
