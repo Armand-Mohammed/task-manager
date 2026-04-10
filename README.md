@@ -14,21 +14,37 @@ This project is intentionally designed to be:
 - structured cleanly without unnecessary complexity
 
 ## Reviewer experience
-The application is being built so a reviewer can run the full app with a single command:
+The target reviewer experience for the completed challenge is:
 
 ```bash
 docker compose up --build
 ```
 
-Expected services:
+Target services:
 - frontend
 - backend
 - postgres
+
+## Current verified workflow
+The backend foundation on this branch is verified with:
+
+```bash
+dotnet restore backend/TaskManager.sln
+dotnet build backend/TaskManager.sln
+dotnet test backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj
+```
 
 ## Local URLs
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger`
+
+## Environment and ports
+- `ASPNETCORE_ENVIRONMENT=Development`
+- `ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=taskmanager;Username=postgres;Password=postgres`
+- backend port: `8080`
+- postgres port: `5432`
+- frontend port: `5173`
 
 ## Architecture summary
 ### Frontend
@@ -57,6 +73,21 @@ Simple layered architecture:
 - integer identity key
 - UTC timestamps
 - status represented by a C# enum and serialized to required string values
+
+## API routes
+- `GET /tasks`
+- `GET /tasks?status=todo`
+- `GET /tasks/{id}`
+- `POST /tasks`
+- `PUT /tasks/{id}`
+- `DELETE /tasks/{id}`
+
+## Backend rules implemented
+- task titles are trimmed and cannot be empty after trimming
+- `todo` tasks must include a description
+- `UpdatedAt` is refreshed on every update
+- due dates are normalized to UTC before persistence
+- responses are wrapped for both success and error cases
 
 ## Task fields
 - `id` - integer, identity
