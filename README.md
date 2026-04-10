@@ -26,12 +26,16 @@ Target services:
 - postgres
 
 ## Current verified workflow
-The backend foundation on this branch is verified with:
+The current foundation is verified with:
 
 ```bash
 dotnet restore backend/TaskManager.sln
 dotnet build backend/TaskManager.sln
 dotnet test backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj
+cd frontend
+npm install
+npm run build
+npm run lint
 ```
 
 ## Local URLs
@@ -42,6 +46,7 @@ dotnet test backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj
 ## Environment and ports
 - `ASPNETCORE_ENVIRONMENT=Development`
 - `ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=taskmanager;Username=postgres;Password=postgres`
+- `VITE_API_BASE_URL=http://localhost:8080`
 - backend port: `8080`
 - postgres port: `5432`
 - frontend port: `5173`
@@ -53,6 +58,7 @@ dotnet test backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj
 - `useTasks` for reads/refetching
 - `useTaskMutations` for create/update/delete
 - `useTaskFilters` for status filtering and derived UI state
+- loading, error, empty, overdue, and delete confirmation states
 
 ### Backend
 Simple layered architecture:
