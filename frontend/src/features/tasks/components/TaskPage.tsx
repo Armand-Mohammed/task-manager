@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { DeleteTaskDialog } from './DeleteTaskDialog'
+import { EditTaskDialog } from './EditTaskDialog'
 import { TaskFilterBar } from './TaskFilterBar'
 import { TaskForm } from './TaskForm'
 import { TaskList } from './TaskList'
@@ -10,11 +11,13 @@ import type { TaskItem } from '../types/taskTypes'
 
 export function TaskPage() {
   const [pendingDelete, setPendingDelete] = useState<TaskItem | null>(null)
-  const { tasks, isLoading, error, reloadTasks } = useTasks()
-  const { selectedStatus, setSelectedStatus, filteredTasks, taskCounts } =
-    useTaskFilters(tasks)
+  const [editingTask, setEditingTask] = useState<TaskItem | null>(null)
+  const { selectedStatus, setSelectedStatus } = useTaskFilters()
+  const { tasks, taskCounts, isLoading, error, reloadTasks } =
+    useTasks(selectedStatus)
   const {
     createNewTask,
+    updateExistingTask,
     updateTaskStatus,
     removeTask,
     mutationState,
@@ -24,8 +27,8 @@ export function TaskPage() {
   } = useTaskMutations(reloadTasks)
 
   const openTasks = useMemo(
-    () => tasks.filter((task) => task.status !== 'done').length,
-    [tasks],
+    () => taskCounts.todo + taskCounts.in_progress,
+    [taskCounts.in_progress, taskCounts.todo],
   )
 
   return (
@@ -53,7 +56,9 @@ export function TaskPage() {
 
       <TaskForm
         isSubmitting={mutationState.create}
+        error={mutationState.create ? null : mutationError}
         fieldErrors={fieldErrors}
+        onChange={clearErrors}
         onSubmit={createNewTask}
       />
 
@@ -83,30 +88,32 @@ export function TaskPage() {
         />
 
         {error ? <div className="notice notice-error">{error}</div> : null}
-        {mutationError ? (
+        {mutationError && !editingTask && !mutationState.create ? (
           <div className="notice notice-error">{mutationError}</div>
         ) : null}
 
         {isLoading ? <div className="notice">Loading tasks...</div> : null}
 
-        {!isLoading && !error && filteredTasks.length === 0 ? (
+        {!isLoading && !error && tasks.length === 0 ? (
           <div className="empty-state">
-            <h3>
-              {tasks.length === 0 ? 'No tasks yet' : 'No tasks match this filter'}
-            </h3>
+            <h3>{taskCounts.all === 0 ? 'No tasks yet' : 'No tasks match this filter'}</h3>
             <p>
-              {tasks.length === 0
+              {taskCounts.all === 0
                 ? 'Add the first task above to start building out the reviewer-ready workflow.'
                 : 'Try a different status filter or update a task inline.'}
             </p>
           </div>
         ) : null}
 
-        {!isLoading && !error && filteredTasks.length > 0 ? (
+        {!isLoading && !error && tasks.length > 0 ? (
           <TaskList
-            tasks={filteredTasks}
+            tasks={tasks}
             updatingTaskId={mutationState.update}
             deletingTaskId={mutationState.delete}
+            onEditClick={(task) => {
+              clearErrors()
+              setEditingTask(task)
+            }}
             onStatusChange={(task, status) => updateTaskStatus(task, status)}
             onDeleteClick={setPendingDelete}
           />
@@ -124,6 +131,21 @@ export function TaskPage() {
               setPendingDelete(null)
             }
           }}
+        />
+      ) : null}
+
+      {editingTask ? (
+        <EditTaskDialog
+          task={editingTask}
+          isSaving={mutationState.update === editingTask.id}
+          error={mutationState.update === editingTask.id ? mutationError : null}
+          fieldErrors={fieldErrors}
+          onCancel={() => {
+            clearErrors()
+            setEditingTask(null)
+          }}
+          onChange={clearErrors}
+          onSubmit={(input) => updateExistingTask(editingTask, input)}
         />
       ) : null}
     </main>

@@ -20,7 +20,7 @@ export function DeleteTaskDialog({
         aria-labelledby="delete-task-title"
       >
         <p className="dialog-kicker">Delete task</p>
-        <h3 id="delete-task-title">Remove “{taskTitle}”?</h3>
+        <h3 id="delete-task-title">Remove "{taskTitle}"?</h3>
         <p className="dialog-copy">
           This action cannot be undone. The task will be removed from the list
           immediately.

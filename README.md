@@ -37,14 +37,31 @@ To run the full stack locally, Docker Desktop or another Docker Engine-compatibl
 The current foundation is verified with:
 
 ```bash
-dotnet restore backend/TaskManager.sln
-dotnet build backend/TaskManager.sln
+dotnet restore backend/src/TaskManager.Api/TaskManager.Api.csproj
+dotnet build backend/src/TaskManager.Api/TaskManager.Api.csproj
 dotnet test backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj
 cd frontend
 npm install
 npm run build
 npm run lint
 ```
+
+## Local debugging in VS Code
+The repository includes a VS Code backend launch configuration that uses the local .NET 8 SDK installed at `C:\Users\Arman\.dotnet`.
+
+To debug locally:
+
+```bash
+docker compose up -d postgres
+code .
+```
+
+Then in VS Code:
+- use the `Backend: TaskManager.Api` launch configuration
+- start the frontend separately from `frontend/` with `npm run dev`
+- browse the app at `http://localhost:5173`
+
+If VS Code was already open before the local .NET 8 SDK was installed, reload the window so the integrated terminal picks up the updated PATH from `.vscode/settings.json`.
 
 ## Local URLs
 - Frontend: `http://localhost:5173`
@@ -55,6 +72,8 @@ npm run lint
 - `ASPNETCORE_ENVIRONMENT=Development`
 - `ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=taskmanager;Username=postgres;Password=postgres`
 - `VITE_API_BASE_URL=http://localhost:8080`
+- `Cors__AllowedOrigins__0=http://localhost:5173`
+- `Cors__AllowedOrigins__1=http://127.0.0.1:5173`
 - backend port: `8080`
 - postgres port: `5432`
 - frontend port: `5173`
