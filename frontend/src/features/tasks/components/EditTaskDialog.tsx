@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toApiDateValue, toDateInputValue } from '../mappers/taskMappers'
+import { getDescriptionHint } from '../taskValidation'
 import type { TaskItem, TaskMutationInput, TaskStatus } from '../types/taskTypes'
 
 type EditTaskDialogProps = {
@@ -135,7 +136,7 @@ export function EditTaskDialog({
               placeholder="Add the detail that keeps this task actionable."
             />
             <small className="field-hint">
-              Required when the status is set to To do.
+              {getDescriptionHint(formState.status, formState.description)}
             </small>
             {fieldErrors.description ? (
               <small>{fieldErrors.description[0]}</small>
