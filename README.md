@@ -46,6 +46,20 @@ npm run build
 npm run lint
 ```
 
+Browser verification can also be run against the live Docker stack:
+
+```bash
+docker compose up --build -d
+cd frontend
+npm run test:e2e
+```
+
+The Playwright smoke test covers the reviewer-facing browser flow for:
+- create task
+- filter by status
+- edit task
+- delete task
+
 ## Local debugging in VS Code
 The repository includes a VS Code backend launch configuration that uses the local .NET 8 SDK installed at `C:\Users\Arman\.dotnet`.
 

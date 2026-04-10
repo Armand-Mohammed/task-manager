@@ -19,7 +19,7 @@ export function TaskList({
   onDeleteClick,
 }: TaskListProps) {
   return (
-    <div className="task-list">
+    <div className="task-list" data-testid="task-list">
       {tasks.map((task) => (
         <TaskListItem
           key={task.id}

@@ -22,8 +22,10 @@ export function TaskPage() {
     removeTask,
     mutationState,
     error: mutationError,
+    successMessage,
     fieldErrors,
-    clearErrors,
+    clearFeedback,
+    clearValidationState,
   } = useTaskMutations(reloadTasks)
 
   const openTasks = useMemo(
@@ -45,7 +47,7 @@ export function TaskPage() {
         <div className="hero-metrics">
           <div>
             <span>Total tasks</span>
-            <strong>{tasks.length}</strong>
+            <strong>{taskCounts.all}</strong>
           </div>
           <div>
             <span>Open work</span>
@@ -57,8 +59,9 @@ export function TaskPage() {
       <TaskForm
         isSubmitting={mutationState.create}
         error={mutationState.create ? null : mutationError}
+        successMessage={mutationState.create ? null : successMessage}
         fieldErrors={fieldErrors}
-        onChange={clearErrors}
+        onChange={clearFeedback}
         onSubmit={createNewTask}
       />
 
@@ -72,7 +75,7 @@ export function TaskPage() {
             type="button"
             className="button button-secondary"
             onClick={() => {
-              clearErrors()
+              clearFeedback()
               void reloadTasks()
             }}
             disabled={isLoading}
@@ -91,6 +94,11 @@ export function TaskPage() {
         {mutationError && !editingTask && !mutationState.create ? (
           <div className="notice notice-error">{mutationError}</div>
         ) : null}
+        {successMessage && !editingTask && !mutationState.create ? (
+          <div className="notice notice-success" aria-live="polite">
+            {successMessage}
+          </div>
+        ) : null}
 
         {isLoading ? <div className="notice">Loading tasks...</div> : null}
 
@@ -102,6 +110,15 @@ export function TaskPage() {
                 ? 'Add the first task above to start building out the reviewer-ready workflow.'
                 : 'Try a different status filter or update a task inline.'}
             </p>
+            {taskCounts.all > 0 ? (
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => setSelectedStatus('all')}
+              >
+                Show all tasks
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -111,7 +128,7 @@ export function TaskPage() {
             updatingTaskId={mutationState.update}
             deletingTaskId={mutationState.delete}
             onEditClick={(task) => {
-              clearErrors()
+              clearFeedback()
               setEditingTask(task)
             }}
             onStatusChange={(task, status) => updateTaskStatus(task, status)}
@@ -139,12 +156,19 @@ export function TaskPage() {
           task={editingTask}
           isSaving={mutationState.update === editingTask.id}
           error={mutationState.update === editingTask.id ? mutationError : null}
+          successMessage={
+            mutationState.update === editingTask.id ? null : successMessage
+          }
           fieldErrors={fieldErrors}
           onCancel={() => {
-            clearErrors()
+            clearFeedback()
             setEditingTask(null)
           }}
-          onChange={clearErrors}
+          onChange={clearValidationState}
+          onSuccess={() => {
+            clearValidationState()
+            setEditingTask(null)
+          }}
           onSubmit={(input) => updateExistingTask(editingTask, input)}
         />
       ) : null}
