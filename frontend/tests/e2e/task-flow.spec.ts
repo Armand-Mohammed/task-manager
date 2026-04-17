@@ -7,13 +7,14 @@ type CreatedTask = {
 
 const apiBaseUrl =
   process.env.PLAYWRIGHT_API_BASE_URL?.trim() || 'http://localhost:8080'
+const tasksApiUrl = `${apiBaseUrl}/api/v1/tasks`
 
 test.describe('task manager browser flow', () => {
   let createdTasks: CreatedTask[] = []
 
   test.afterEach(async ({ request }) => {
     for (const task of createdTasks) {
-      await request.delete(`${apiBaseUrl}/tasks/${task.id}`)
+      await request.delete(`${tasksApiUrl}/${task.id}`)
     }
 
     createdTasks = []
@@ -41,7 +42,7 @@ test.describe('task manager browser flow', () => {
       page.locator('form').getByText('Task created successfully.'),
     ).toBeVisible()
 
-    const createdResponse = await request.get(`${apiBaseUrl}/tasks`)
+    const createdResponse = await request.get(tasksApiUrl)
     expect(createdResponse.ok()).toBeTruthy()
     const createdPayload = await createdResponse.json()
     const createdTask = createdPayload.data.find(
@@ -89,7 +90,7 @@ test.describe('task manager browser flow', () => {
     await expect(page.getByText('Task deleted successfully.').first()).toBeVisible()
     await expect(page.getByRole('heading', { name: editedTitle })).not.toBeVisible()
 
-    const deletedResponse = await request.get(`${apiBaseUrl}/tasks/${createdTask.id}`)
+    const deletedResponse = await request.get(`${tasksApiUrl}/${createdTask.id}`)
     expect(deletedResponse.status()).toBe(404)
     createdTasks = []
   })

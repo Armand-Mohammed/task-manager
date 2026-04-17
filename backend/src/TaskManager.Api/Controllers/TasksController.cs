@@ -6,7 +6,7 @@ using TaskManager.Api.Services;
 namespace TaskManager.Api.Controllers;
 
 [ApiController]
-[Route("tasks")]
+[Route("api/v1/tasks")]
 public class TasksController(ITaskService taskService) : ControllerBase
 {
     [HttpGet]

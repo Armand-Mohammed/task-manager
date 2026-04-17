@@ -5,13 +5,15 @@ namespace TaskManager.Api.Tests;
 
 public class TasksApiTests
 {
+    private const string TasksRoute = "/api/v1/tasks";
+
     [Fact]
     public async Task GetTasks_ReturnsEmptyList_WhenNoTasksExist()
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/tasks");
+        var response = await client.GetAsync(TasksRoute);
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -29,7 +31,7 @@ public class TasksApiTests
         await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Write docs", "Document the API", "todo", null));
         await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Ship feature", "Move task forward", "in_progress", null));
 
-        var response = await client.GetAsync("/tasks?status=todo");
+        var response = await client.GetAsync($"{TasksRoute}?status=todo");
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -44,7 +46,7 @@ public class TasksApiTests
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/tasks?status=blocked");
+        var response = await client.GetAsync($"{TasksRoute}?status=blocked");
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -61,7 +63,7 @@ public class TasksApiTests
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Build backend", "Create CRUD endpoints", "todo", null));
 
-        var response = await client.GetAsync($"/tasks/{createdTask.Id}");
+        var response = await client.GetAsync($"{TasksRoute}/{createdTask.Id}");
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<TaskItemResponse>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -75,7 +77,7 @@ public class TasksApiTests
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/tasks/999");
+        var response = await client.GetAsync($"{TasksRoute}/999");
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -90,7 +92,7 @@ public class TasksApiTests
         using var client = factory.CreateClient();
         var dueDate = new DateTime(2026, 04, 15, 12, 00, 00, DateTimeKind.Utc);
 
-        var response = await client.PostAsJsonAsync("/tasks", new CreateOrUpdateTaskRequest("Build API", "Implement CRUD routes", "todo", dueDate));
+        var response = await client.PostAsJsonAsync(TasksRoute, new CreateOrUpdateTaskRequest("Build API", "Implement CRUD routes", "todo", dueDate));
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<TaskItemResponse>>();
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -109,7 +111,7 @@ public class TasksApiTests
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/tasks", new { description = "Missing title", status = "todo" });
+        var response = await client.PostAsJsonAsync(TasksRoute, new { description = "Missing title", status = "todo" });
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -124,7 +126,7 @@ public class TasksApiTests
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/tasks", new CreateOrUpdateTaskRequest("Write tests", null, "todo", null));
+        var response = await client.PostAsJsonAsync(TasksRoute, new CreateOrUpdateTaskRequest("Write tests", null, "todo", null));
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -142,7 +144,7 @@ public class TasksApiTests
 
         await Task.Delay(25);
 
-        var response = await client.PutAsJsonAsync($"/tasks/{createdTask.Id}", new CreateOrUpdateTaskRequest("Review UI", "UI review completed", "done", null));
+        var response = await client.PutAsJsonAsync($"{TasksRoute}/{createdTask.Id}", new CreateOrUpdateTaskRequest("Review UI", "UI review completed", "done", null));
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<TaskItemResponse>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -159,7 +161,7 @@ public class TasksApiTests
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.PutAsJsonAsync("/tasks/404", new CreateOrUpdateTaskRequest("Missing", "This task does not exist", "done", null));
+        var response = await client.PutAsJsonAsync($"{TasksRoute}/404", new CreateOrUpdateTaskRequest("Missing", "This task does not exist", "done", null));
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -175,7 +177,7 @@ public class TasksApiTests
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Prepare release", "Prepare the release checklist", "todo", null));
 
-        var response = await client.PutAsJsonAsync($"/tasks/{createdTask.Id}", new CreateOrUpdateTaskRequest("Prepare release", "Prepare the release checklist", "blocked", null));
+        var response = await client.PutAsJsonAsync($"{TasksRoute}/{createdTask.Id}", new CreateOrUpdateTaskRequest("Prepare release", "Prepare the release checklist", "blocked", null));
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -191,9 +193,9 @@ public class TasksApiTests
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Clean up", "Delete temp task", "todo", null));
 
-        var deleteResponse = await client.DeleteAsync($"/tasks/{createdTask.Id}");
+        var deleteResponse = await client.DeleteAsync($"{TasksRoute}/{createdTask.Id}");
         var deletePayload = await deleteResponse.Content.ReadFromJsonAsync<ApiSuccessResponse<object?>>();
-        var getResponse = await client.GetAsync($"/tasks/{createdTask.Id}");
+        var getResponse = await client.GetAsync($"{TasksRoute}/{createdTask.Id}");
 
         Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
         Assert.NotNull(deletePayload);
@@ -207,7 +209,7 @@ public class TasksApiTests
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.DeleteAsync("/tasks/321");
+        var response = await client.DeleteAsync($"{TasksRoute}/321");
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -223,8 +225,8 @@ public class TasksApiTests
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Delete twice", "Verify second delete fails", "todo", null));
 
-        var firstDelete = await client.DeleteAsync($"/tasks/{createdTask.Id}");
-        var secondDelete = await client.DeleteAsync($"/tasks/{createdTask.Id}");
+        var firstDelete = await client.DeleteAsync($"{TasksRoute}/{createdTask.Id}");
+        var secondDelete = await client.DeleteAsync($"{TasksRoute}/{createdTask.Id}");
         var payload = await secondDelete.Content.ReadFromJsonAsync<ApiErrorResponse>();
 
         Assert.Equal(HttpStatusCode.OK, firstDelete.StatusCode);
@@ -235,7 +237,7 @@ public class TasksApiTests
 
     private static async Task<TaskItemResponse> CreateTaskAsync(HttpClient client, CreateOrUpdateTaskRequest request)
     {
-        var response = await client.PostAsJsonAsync("/tasks", request);
+        var response = await client.PostAsJsonAsync(TasksRoute, request);
         response.EnsureSuccessStatusCode();
 
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<TaskItemResponse>>();
