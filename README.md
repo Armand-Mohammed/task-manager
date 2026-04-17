@@ -81,6 +81,7 @@ If VS Code was already open before the local .NET 8 SDK was installed, reload th
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger`
+- Health: `http://localhost:8080/health`
 
 ## Environment and ports
 - `ASPNETCORE_ENVIRONMENT=Development`
@@ -122,13 +123,16 @@ Simple layered architecture:
 - status represented by a C# enum and serialized to required string values
 
 ## API routes
-- `GET /tasks`
-- `GET /tasks?status=todo`
-- `GET /tasks/{id}`
-- `POST /tasks`
-- `PUT /tasks/{id}`
-- `DELETE /tasks/{id}`
+- `GET /api/v1/tasks`
+- `GET /api/v1/tasks?status=todo`
+- `GET /api/v1/tasks/{id}`
+- `POST /api/v1/tasks`
+- `PUT /api/v1/tasks/{id}`
+- `DELETE /api/v1/tasks/{id}`
 - `GET /health`
+- `GET /api/v1/health`
+
+The `/api/v1` prefix is intentional. It creates room for future contract changes, especially pagination and richer filtering response shapes.
 
 ## Backend rules implemented
 - task titles are trimmed and cannot be empty after trimming

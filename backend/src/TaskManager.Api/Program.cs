@@ -59,7 +59,10 @@ using (var scope = app.Services.CreateScope())
 app.UseCors();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+var healthCheck = () => Results.Ok(new { status = "healthy" });
+
+app.MapGet("/health", healthCheck);
+app.MapGet("/api/v1/health", healthCheck);
 
 app.MapControllers();
 
