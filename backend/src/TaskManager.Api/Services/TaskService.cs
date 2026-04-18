@@ -8,7 +8,7 @@ namespace TaskManager.Api.Services;
 
 public class TaskService(ITaskRepository taskRepository) : ITaskService
 {
-    public async Task<ServiceResult<IReadOnlyList<TaskItemResponse>>> GetTasksAsync(string? status, CancellationToken cancellationToken)
+    public async Task<ServiceResult<IReadOnlyList<TaskItemResponse>>> GetTasksAsync(int userId, string? status, CancellationToken cancellationToken)
     {
         TaskStatusValue parsedStatus = default;
 
@@ -18,14 +18,14 @@ public class TaskService(ITaskRepository taskRepository) : ITaskService
         }
 
         TaskStatusValue? filter = string.IsNullOrWhiteSpace(status) ? null : parsedStatus;
-        var tasks = await taskRepository.GetAllAsync(filter, cancellationToken);
+        var tasks = await taskRepository.GetAllAsync(userId, filter, cancellationToken);
 
         return ServiceResult<IReadOnlyList<TaskItemResponse>>.Success(tasks.Select(MapToResponse).ToList());
     }
 
-    public async Task<ServiceResult<TaskItemResponse>> GetTaskByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<ServiceResult<TaskItemResponse>> GetTaskByIdAsync(int userId, int id, CancellationToken cancellationToken)
     {
-        var taskItem = await taskRepository.GetByIdAsync(id, cancellationToken);
+        var taskItem = await taskRepository.GetByIdAsync(userId, id, cancellationToken);
         if (taskItem is null)
         {
             return ServiceResult<TaskItemResponse>.Failure(new ServiceError(ServiceErrorType.NotFound, $"Task with id {id} was not found."));
@@ -34,7 +34,7 @@ public class TaskService(ITaskRepository taskRepository) : ITaskService
         return ServiceResult<TaskItemResponse>.Success(MapToResponse(taskItem));
     }
 
-    public async Task<ServiceResult<TaskItemResponse>> CreateTaskAsync(CreateTaskRequest request, CancellationToken cancellationToken)
+    public async Task<ServiceResult<TaskItemResponse>> CreateTaskAsync(int userId, CreateTaskRequest request, CancellationToken cancellationToken)
     {
         var validation = Validate(request.Title, request.Description, request.Status);
         if (validation is not null)
@@ -52,7 +52,8 @@ public class TaskService(ITaskRepository taskRepository) : ITaskService
             Status = status,
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
-            DueDate = NormalizeUtcDate(request.DueDate)
+            DueDate = NormalizeUtcDate(request.DueDate),
+            UserId = userId
         };
 
         await taskRepository.AddAsync(taskItem, cancellationToken);
@@ -60,9 +61,9 @@ public class TaskService(ITaskRepository taskRepository) : ITaskService
         return ServiceResult<TaskItemResponse>.Success(MapToResponse(taskItem));
     }
 
-    public async Task<ServiceResult<TaskItemResponse>> UpdateTaskAsync(int id, UpdateTaskRequest request, CancellationToken cancellationToken)
+    public async Task<ServiceResult<TaskItemResponse>> UpdateTaskAsync(int userId, int id, UpdateTaskRequest request, CancellationToken cancellationToken)
     {
-        var existingTask = await taskRepository.GetByIdAsync(id, cancellationToken);
+        var existingTask = await taskRepository.GetByIdAsync(userId, id, cancellationToken);
         if (existingTask is null)
         {
             return ServiceResult<TaskItemResponse>.Failure(new ServiceError(ServiceErrorType.NotFound, $"Task with id {id} was not found."));
@@ -87,9 +88,9 @@ public class TaskService(ITaskRepository taskRepository) : ITaskService
         return ServiceResult<TaskItemResponse>.Success(MapToResponse(existingTask));
     }
 
-    public async Task<ServiceResult> DeleteTaskAsync(int id, CancellationToken cancellationToken)
+    public async Task<ServiceResult> DeleteTaskAsync(int userId, int id, CancellationToken cancellationToken)
     {
-        var existingTask = await taskRepository.GetByIdAsync(id, cancellationToken);
+        var existingTask = await taskRepository.GetByIdAsync(userId, id, cancellationToken);
         if (existingTask is null)
         {
             return ServiceResult.Failure(new ServiceError(ServiceErrorType.NotFound, $"Task with id {id} was not found."));

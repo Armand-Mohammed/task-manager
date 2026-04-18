@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace TaskManager.Api.Tests;
@@ -12,6 +13,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.GetAsync(TasksRoute);
         var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
@@ -27,6 +29,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Write docs", "Document the API", "todo", null));
         await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Ship feature", "Move task forward", "in_progress", null));
@@ -45,6 +48,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.GetAsync($"{TasksRoute}?status=blocked");
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
@@ -60,6 +64,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Build backend", "Create CRUD endpoints", "todo", null));
 
@@ -76,6 +81,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.GetAsync($"{TasksRoute}/999");
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
@@ -90,6 +96,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
         var dueDate = new DateTime(2026, 04, 15, 12, 00, 00, DateTimeKind.Utc);
 
         var response = await client.PostAsJsonAsync(TasksRoute, new CreateOrUpdateTaskRequest("Build API", "Implement CRUD routes", "todo", dueDate));
@@ -110,6 +117,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.PostAsJsonAsync(TasksRoute, new { description = "Missing title", status = "todo" });
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
@@ -125,6 +133,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.PostAsJsonAsync(TasksRoute, new CreateOrUpdateTaskRequest("Write tests", null, "todo", null));
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
@@ -139,6 +148,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Review UI", "Review the pending UI work", "todo", null));
 
@@ -160,6 +170,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.PutAsJsonAsync($"{TasksRoute}/404", new CreateOrUpdateTaskRequest("Missing", "This task does not exist", "done", null));
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
@@ -174,6 +185,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Prepare release", "Prepare the release checklist", "todo", null));
 
@@ -190,6 +202,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Clean up", "Delete temp task", "todo", null));
 
@@ -208,6 +221,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.DeleteAsync($"{TasksRoute}/321");
         var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
@@ -222,6 +236,7 @@ public class TasksApiTests
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
 
         var createdTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Delete twice", "Verify second delete fails", "todo", null));
 
@@ -235,6 +250,98 @@ public class TasksApiTests
         Assert.Equal($"Task with id {createdTask.Id} was not found.", payload.Message);
     }
 
+    [Fact]
+    public async Task GetTasks_ReturnsUnauthorized_WhenTokenIsMissing()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(TasksRoute);
+        var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal("Authentication is required.", payload.Message);
+    }
+
+    [Fact]
+    public async Task GetTasks_ReturnsOnlyAuthenticatedUsersTasks()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+
+        await AuthorizeAsync(client, "armand@example.com");
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Armand task", "Owned by Armand", "todo", null));
+
+        await AuthorizeAsync(client, "second@example.com");
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Second task", "Owned by another user", "todo", null));
+
+        var response = await client.GetAsync(TasksRoute);
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Single(payload.Data);
+        Assert.Equal("Second task", payload.Data[0].Title);
+    }
+
+    [Fact]
+    public async Task GetTaskById_ReturnsNotFound_WhenTaskBelongsToAnotherUser()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+
+        await AuthorizeAsync(client, "armand@example.com");
+        var armandTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Private task", "Owned by Armand", "todo", null));
+
+        await AuthorizeAsync(client, "second@example.com");
+
+        var response = await client.GetAsync($"{TasksRoute}/{armandTask.Id}");
+        var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal($"Task with id {armandTask.Id} was not found.", payload.Message);
+    }
+
+    [Fact]
+    public async Task PutTask_ReturnsNotFound_WhenTaskBelongsToAnotherUser()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+
+        await AuthorizeAsync(client, "armand@example.com");
+        var armandTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Private task", "Owned by Armand", "todo", null));
+
+        await AuthorizeAsync(client, "second@example.com");
+
+        var response = await client.PutAsJsonAsync($"{TasksRoute}/{armandTask.Id}", new CreateOrUpdateTaskRequest("Attempted edit", "Should not work", "done", null));
+        var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal($"Task with id {armandTask.Id} was not found.", payload.Message);
+    }
+
+    [Fact]
+    public async Task DeleteTask_ReturnsNotFound_WhenTaskBelongsToAnotherUser()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+
+        await AuthorizeAsync(client, "armand@example.com");
+        var armandTask = await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Private task", "Owned by Armand", "todo", null));
+
+        await AuthorizeAsync(client, "second@example.com");
+
+        var response = await client.DeleteAsync($"{TasksRoute}/{armandTask.Id}");
+        var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal($"Task with id {armandTask.Id} was not found.", payload.Message);
+    }
+
     private static async Task<TaskItemResponse> CreateTaskAsync(HttpClient client, CreateOrUpdateTaskRequest request)
     {
         var response = await client.PostAsJsonAsync(TasksRoute, request);
@@ -244,7 +351,18 @@ public class TasksApiTests
         return payload!.Data;
     }
 
+    private static async Task AuthorizeAsync(HttpClient client, string email)
+    {
+        var response = await client.PostAsJsonAsync("/api/v1/auth/register", new AuthRequest(email, "Password123!"));
+        response.EnsureSuccessStatusCode();
+
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<AuthResponse>>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", payload!.Data.AccessToken);
+    }
+
     private sealed record CreateOrUpdateTaskRequest(string Title, string? Description, string Status, DateTime? DueDate);
+
+    private sealed record AuthRequest(string Email, string Password);
 
     private sealed record ApiSuccessResponse<T>(string Message, T Data);
 
@@ -258,4 +376,8 @@ public class TasksApiTests
         DateTime CreatedAt,
         DateTime UpdatedAt,
         DateTime? DueDate);
+
+    private sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, AuthUserResponse User);
+
+    private sealed record AuthUserResponse(int Id, string Email);
 }

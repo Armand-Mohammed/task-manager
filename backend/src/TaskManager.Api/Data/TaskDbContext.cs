@@ -21,6 +21,11 @@ public class TaskDbContext(DbContextOptions<TaskDbContext> options) : DbContext(
         task.Property(item => item.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
         task.Property(item => item.CreatedAt).IsRequired();
         task.Property(item => item.UpdatedAt).IsRequired();
+        task.Property(item => item.UserId).IsRequired();
+        task.HasOne(item => item.User)
+            .WithMany()
+            .HasForeignKey(item => item.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         var user = modelBuilder.Entity<AppUser>();
 

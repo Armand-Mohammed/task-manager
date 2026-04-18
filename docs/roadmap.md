@@ -44,7 +44,7 @@ Completed backend foundation:
 - local browser session persistence
 
 Remaining scope:
-- protect task routes after user-owned task rules exist
+- continue hardening auth UX and production secret handling as deployment approaches
 
 Why custom auth:
 - It is easier to explain in an interview.
@@ -55,12 +55,15 @@ Production note:
 - A production system would often use ASP.NET Core Identity or an external identity provider.
 
 ## Phase 3: User-Owned Tasks
+Status: complete
+
 Attach tasks to authenticated users.
 
-Planned scope:
-- add `UserId` ownership to tasks
-- ensure users only read, update, and delete their own tasks
-- add tests for authorization boundaries
+Completed scope:
+- added `UserId` ownership to tasks
+- required authentication for task CRUD routes
+- scoped list, read, update, and delete operations to the current user
+- added tests for unauthenticated access and cross-user authorization boundaries
 
 Key learning goal:
 - Authentication proves who the user is.
