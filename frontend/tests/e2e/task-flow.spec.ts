@@ -28,8 +28,15 @@ test.describe('task manager browser flow', () => {
     const createdTitle = `Playwright task ${suffix}`
     const editedTitle = `Playwright task updated ${suffix}`
     const dueDate = '2026-04-25'
+    const email = `playwright-${suffix}@example.com`
 
     await page.goto('/')
+    await page.getByRole('button', { name: 'Register' }).click()
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill('Password123!')
+    await page.getByRole('button', { name: 'Create account' }).click()
+
+    await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
 
     await page.getByLabel('Title').fill(createdTitle)
     await page.getByLabel('Description').fill(

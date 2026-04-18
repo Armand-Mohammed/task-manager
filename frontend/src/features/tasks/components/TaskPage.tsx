@@ -9,7 +9,12 @@ import { useTaskMutations } from '../hooks/useTaskMutations'
 import { useTasks } from '../hooks/useTasks'
 import type { TaskItem } from '../types/taskTypes'
 
-export function TaskPage() {
+type TaskPageProps = {
+  userEmail: string
+  onLogout: () => void
+}
+
+export function TaskPage({ userEmail, onLogout }: TaskPageProps) {
   const [pendingDelete, setPendingDelete] = useState<TaskItem | null>(null)
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null)
   const { selectedStatus, setSelectedStatus } = useTaskFilters()
@@ -35,6 +40,13 @@ export function TaskPage() {
 
   return (
     <main className="page-shell">
+      <nav className="session-bar" aria-label="Current session">
+        <span>Signed in as {userEmail}</span>
+        <button type="button" className="button button-ghost" onClick={onLogout}>
+          Log out
+        </button>
+      </nav>
+
       <section className="hero-panel">
         <div>
           <p className="eyebrow">Task manager</p>

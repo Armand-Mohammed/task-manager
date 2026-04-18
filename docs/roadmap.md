@@ -40,9 +40,10 @@ Completed backend foundation:
 - token expiration
 - protected `GET /api/v1/auth/me` route
 - integration tests for auth route behavior
+- frontend login/register/logout flow
+- local browser session persistence
 
 Remaining scope:
-- frontend login/register/logout flow
 - protect task routes after user-owned task rules exist
 
 Why custom auth:
