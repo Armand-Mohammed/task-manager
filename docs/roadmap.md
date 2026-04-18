@@ -9,7 +9,7 @@ This roadmap evolves the app from a completed coding challenge into a portfolio-
 - Keep Docker Compose as the reliable local reviewer path.
 
 ## Phase 1: API Versioning
-Status: in progress
+Status: complete
 
 Introduce versioned API routes before making breaking response-contract changes.
 
@@ -28,16 +28,22 @@ Why:
 - The project gets a clearer public contract before expanding.
 
 ## Phase 2: Custom JWT Authentication
+Status: in progress
+
 Add lightweight custom authentication rather than ASP.NET Core Identity.
 
-Planned scope:
+Completed backend foundation:
 - user registration
 - user login
-- password hashing
+- PBKDF2 password hashing
 - JWT generation
 - token expiration
-- authenticated API routes
+- protected `GET /api/v1/auth/me` route
+- integration tests for auth route behavior
+
+Remaining scope:
 - frontend login/register/logout flow
+- protect task routes after user-owned task rules exist
 
 Why custom auth:
 - It is easier to explain in an interview.
@@ -51,7 +57,6 @@ Production note:
 Attach tasks to authenticated users.
 
 Planned scope:
-- add a user model
 - add `UserId` ownership to tasks
 - ensure users only read, update, and delete their own tasks
 - add tests for authorization boundaries

@@ -91,6 +91,10 @@ If VS Code was already open before the local .NET 8 SDK was installed, reload th
 ## Environment and ports
 - `ASPNETCORE_ENVIRONMENT=Development`
 - `ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=taskmanager;Username=postgres;Password=postgres`
+- `Jwt__Issuer=TaskManager.Api`
+- `Jwt__Audience=TaskManager.Client`
+- `Jwt__SigningKey=local-development-signing-key-change-before-production`
+- `Jwt__ExpirationMinutes=60`
 - `VITE_API_BASE_URL=http://localhost:8080`
 - `Cors__AllowedOrigins__0=http://localhost:5173`
 - `Cors__AllowedOrigins__1=http://127.0.0.1:5173`
@@ -134,10 +138,15 @@ Simple layered architecture:
 - `POST /api/v1/tasks`
 - `PUT /api/v1/tasks/{id}`
 - `DELETE /api/v1/tasks/{id}`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/me`
 - `GET /health`
 - `GET /api/v1/health`
 
 The `/api/v1` prefix is intentional. It creates room for future contract changes, especially pagination and richer filtering response shapes.
+
+The auth routes currently provide the backend foundation for custom JWT authentication. Task CRUD remains public until the next roadmap step adds user-owned tasks and frontend auth screens.
 
 ## Backend rules implemented
 - task titles are trimmed and cannot be empty after trimming
@@ -145,6 +154,38 @@ The `/api/v1` prefix is intentional. It creates room for future contract changes
 - `UpdatedAt` is refreshed on every update
 - due dates are normalized to UTC before persistence
 - responses are wrapped for both success and error cases
+
+## Authentication behavior
+Registration and login return a JWT access token plus the authenticated user summary:
+
+```json
+{
+  "message": "User logged in successfully.",
+  "data": {
+    "accessToken": "<jwt>",
+    "expiresAt": "2026-04-17T19:00:00Z",
+    "user": {
+      "id": 1,
+      "email": "armand@example.com"
+    }
+  }
+}
+```
+
+Use the token with:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+`GET /api/v1/auth/me` requires a valid bearer token and returns `401` with the standard wrapped error response when authentication is missing or invalid.
+
+If you already have an older local Docker database volume from before auth was added, recreate the volume once so PostgreSQL gets the new `users` table:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
 
 ## Task fields
 - `id` - integer, identity

@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using TaskManager.Api.Data;
 
 namespace TaskManager.Api.Tests;
@@ -17,6 +18,7 @@ public sealed class TaskApiFactory : WebApplicationFactory<Program>
         _connection.Open();
 
         builder.UseEnvironment("Testing");
+        builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<TaskDbContext>>();
