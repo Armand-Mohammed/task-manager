@@ -7,6 +7,8 @@ public class TaskDbContext(DbContextOptions<TaskDbContext> options) : DbContext(
 {
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
 
+    public DbSet<AppUser> Users => Set<AppUser>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var task = modelBuilder.Entity<TaskItem>();
@@ -19,5 +21,16 @@ public class TaskDbContext(DbContextOptions<TaskDbContext> options) : DbContext(
         task.Property(item => item.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
         task.Property(item => item.CreatedAt).IsRequired();
         task.Property(item => item.UpdatedAt).IsRequired();
+
+        var user = modelBuilder.Entity<AppUser>();
+
+        user.ToTable("users");
+        user.HasKey(item => item.Id);
+        user.Property(item => item.Id).UseIdentityByDefaultColumn();
+        user.Property(item => item.Email).HasMaxLength(320).IsRequired();
+        user.Property(item => item.NormalizedEmail).HasMaxLength(320).IsRequired();
+        user.HasIndex(item => item.NormalizedEmail).IsUnique();
+        user.Property(item => item.PasswordHash).HasMaxLength(512).IsRequired();
+        user.Property(item => item.CreatedAt).IsRequired();
     }
 }
