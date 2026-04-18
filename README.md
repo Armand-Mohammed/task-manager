@@ -24,6 +24,8 @@ Then open:
 - frontend: `http://localhost:5173`
 - Swagger: `http://localhost:8080/swagger`
 
+The frontend opens to a sign-in/register screen. Register a local account, then the task board loads with that authenticated browser session.
+
 Services started by Docker Compose:
 - frontend on `5173`
 - backend API on `8080`
@@ -53,6 +55,7 @@ npm run test:e2e
 ```
 
 The Playwright smoke test covers the reviewer-facing browser flow for:
+- register user
 - create task
 - filter by status
 - edit task
@@ -146,7 +149,7 @@ Simple layered architecture:
 
 The `/api/v1` prefix is intentional. It creates room for future contract changes, especially pagination and richer filtering response shapes.
 
-The auth routes currently provide the backend foundation for custom JWT authentication. Task CRUD remains public until the next roadmap step adds user-owned tasks and frontend auth screens.
+The auth routes provide the custom JWT authentication flow used by the frontend. Task CRUD remains public until the next roadmap step adds user-owned task authorization.
 
 ## Backend rules implemented
 - task titles are trimmed and cannot be empty after trimming
@@ -156,7 +159,7 @@ The auth routes currently provide the backend foundation for custom JWT authenti
 - responses are wrapped for both success and error cases
 
 ## Authentication behavior
-Registration and login return a JWT access token plus the authenticated user summary:
+Registration and login return a JWT access token plus the authenticated user summary. The frontend stores that session in browser local storage and sends the token as a bearer token on later API calls.
 
 ```json
 {
@@ -178,7 +181,7 @@ Use the token with:
 Authorization: Bearer <jwt>
 ```
 
-`GET /api/v1/auth/me` requires a valid bearer token and returns `401` with the standard wrapped error response when authentication is missing or invalid.
+`GET /api/v1/auth/me` requires a valid bearer token and returns `401` with the standard wrapped error response when authentication is missing or invalid. Logging out removes the local browser session.
 
 If you already have an older local Docker database volume from before auth was added, recreate the volume once so PostgreSQL gets the new `users` table:
 

@@ -27,16 +27,26 @@ type ApiErrorResponse = {
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:8080'
 
+let accessToken: string | null = null
+
+export function setApiAccessToken(token: string | null) {
+  accessToken = token
+}
+
 export async function apiRequest<T>(
   path: string,
   init?: RequestInit,
 ): Promise<ApiSuccessResponse<T>> {
+  const headers = new Headers(init?.headers)
+  headers.set('Content-Type', 'application/json')
+
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`)
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
+    headers,
   })
 
   if (!response.ok) {
