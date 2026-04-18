@@ -24,7 +24,7 @@ Then open:
 - frontend: `http://localhost:5173`
 - Swagger: `http://localhost:8080/swagger`
 
-The frontend opens to a sign-in/register screen. Register a local account, then the task board loads with that authenticated browser session.
+The frontend opens to a sign-in/register screen. Register a local account, then the task board loads that account's private task queue with an authenticated browser session.
 
 Services started by Docker Compose:
 - frontend on `5173`
@@ -149,7 +149,7 @@ Simple layered architecture:
 
 The `/api/v1` prefix is intentional. It creates room for future contract changes, especially pagination and richer filtering response shapes.
 
-The auth routes provide the custom JWT authentication flow used by the frontend. Task CRUD remains public until the next roadmap step adds user-owned task authorization.
+The auth routes provide the custom JWT authentication flow used by the frontend. Task CRUD routes require a bearer token and only return tasks owned by the authenticated user.
 
 ## Backend rules implemented
 - task titles are trimmed and cannot be empty after trimming
@@ -157,9 +157,10 @@ The auth routes provide the custom JWT authentication flow used by the frontend.
 - `UpdatedAt` is refreshed on every update
 - due dates are normalized to UTC before persistence
 - responses are wrapped for both success and error cases
+- task data is scoped to the authenticated user
 
 ## Authentication behavior
-Registration and login return a JWT access token plus the authenticated user summary. The frontend stores that session in browser local storage and sends the token as a bearer token on later API calls.
+Registration and login return a JWT access token plus the authenticated user summary. The frontend stores that session in browser local storage and sends the token as a bearer token on later API calls, including task CRUD requests.
 
 ```json
 {
@@ -181,9 +182,14 @@ Use the token with:
 Authorization: Bearer <jwt>
 ```
 
-`GET /api/v1/auth/me` requires a valid bearer token and returns `401` with the standard wrapped error response when authentication is missing or invalid. Logging out removes the local browser session.
+`GET /api/v1/auth/me` and all `/api/v1/tasks` routes require a valid bearer token and return `401` with the standard wrapped error response when authentication is missing or invalid. Logging out removes the local browser session.
 
-If you already have an older local Docker database volume from before auth was added, recreate the volume once so PostgreSQL gets the new `users` table:
+Tasks are scoped to the authenticated user:
+- `GET /api/v1/tasks` returns only the current user's tasks
+- `GET /api/v1/tasks/{id}` returns `404` when the task does not belong to the current user
+- `PUT /api/v1/tasks/{id}` and `DELETE /api/v1/tasks/{id}` also return `404` across ownership boundaries
+
+If you already have an older local Docker database volume from before auth or user-owned tasks were added, recreate the volume once so PostgreSQL gets the current schema:
 
 ```bash
 docker compose down -v

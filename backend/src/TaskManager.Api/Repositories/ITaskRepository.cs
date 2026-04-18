@@ -5,9 +5,9 @@ namespace TaskManager.Api.Repositories;
 
 public interface ITaskRepository
 {
-    Task<IReadOnlyList<TaskItemModel>> GetAllAsync(TaskStatusValue? status, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TaskItemModel>> GetAllAsync(int userId, TaskStatusValue? status, CancellationToken cancellationToken);
 
-    Task<TaskItemModel?> GetByIdAsync(int id, CancellationToken cancellationToken);
+    Task<TaskItemModel?> GetByIdAsync(int userId, int id, CancellationToken cancellationToken);
 
     Task AddAsync(TaskItemModel taskItem, CancellationToken cancellationToken);
 

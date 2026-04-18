@@ -7,9 +7,13 @@ namespace TaskManager.Api.Repositories;
 
 public class TaskRepository(TaskDbContext dbContext) : ITaskRepository
 {
-    public async Task<IReadOnlyList<TaskItemModel>> GetAllAsync(TaskStatusValue? status, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TaskItemModel>> GetAllAsync(int userId, TaskStatusValue? status, CancellationToken cancellationToken)
     {
-        var query = dbContext.Tasks.AsNoTracking().OrderBy(task => task.Id).AsQueryable();
+        var query = dbContext.Tasks
+            .AsNoTracking()
+            .Where(task => task.UserId == userId)
+            .OrderBy(task => task.Id)
+            .AsQueryable();
 
         if (status.HasValue)
         {
@@ -19,8 +23,8 @@ public class TaskRepository(TaskDbContext dbContext) : ITaskRepository
         return await query.ToListAsync(cancellationToken);
     }
 
-    public Task<TaskItemModel?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
-        dbContext.Tasks.SingleOrDefaultAsync(task => task.Id == id, cancellationToken);
+    public Task<TaskItemModel?> GetByIdAsync(int userId, int id, CancellationToken cancellationToken) =>
+        dbContext.Tasks.SingleOrDefaultAsync(task => task.UserId == userId && task.Id == id, cancellationToken);
 
     public async Task AddAsync(TaskItemModel taskItem, CancellationToken cancellationToken)
     {

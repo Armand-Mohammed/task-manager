@@ -15,4 +15,8 @@ public class TaskItem
     public DateTime UpdatedAt { get; set; }
 
     public DateTime? DueDate { get; set; }
+
+    public int UserId { get; set; }
+
+    public AppUser User { get; set; } = null!;
 }

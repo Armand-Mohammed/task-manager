@@ -3,18 +3,24 @@ import { expect, test } from '@playwright/test'
 type CreatedTask = {
   id: number
   title: string
+  accessToken: string
 }
 
 const apiBaseUrl =
   process.env.PLAYWRIGHT_API_BASE_URL?.trim() || 'http://localhost:8080'
 const tasksApiUrl = `${apiBaseUrl}/api/v1/tasks`
+const authApiUrl = `${apiBaseUrl}/api/v1/auth`
 
 test.describe('task manager browser flow', () => {
   let createdTasks: CreatedTask[] = []
 
   test.afterEach(async ({ request }) => {
     for (const task of createdTasks) {
-      await request.delete(`${tasksApiUrl}/${task.id}`)
+      await request.delete(`${tasksApiUrl}/${task.id}`, {
+        headers: task.accessToken
+          ? { Authorization: `Bearer ${task.accessToken}` }
+          : undefined,
+      })
     }
 
     createdTasks = []
@@ -29,6 +35,7 @@ test.describe('task manager browser flow', () => {
     const editedTitle = `Playwright task updated ${suffix}`
     const dueDate = '2026-04-25'
     const email = `playwright-${suffix}@example.com`
+    let accessToken = ''
 
     await page.goto('/')
     await page.getByRole('button', { name: 'Register' }).click()
@@ -37,6 +44,16 @@ test.describe('task manager browser flow', () => {
     await page.getByRole('button', { name: 'Create account' }).click()
 
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+
+    const loginResponse = await request.post(`${authApiUrl}/login`, {
+      data: {
+        email,
+        password: 'Password123!',
+      },
+    })
+    expect(loginResponse.ok()).toBeTruthy()
+    const loginPayload = await loginResponse.json()
+    accessToken = loginPayload.data.accessToken
 
     await page.getByLabel('Title').fill(createdTitle)
     await page.getByLabel('Description').fill(
@@ -49,14 +66,20 @@ test.describe('task manager browser flow', () => {
       page.locator('form').getByText('Task created successfully.'),
     ).toBeVisible()
 
-    const createdResponse = await request.get(tasksApiUrl)
+    const createdResponse = await request.get(tasksApiUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
     expect(createdResponse.ok()).toBeTruthy()
     const createdPayload = await createdResponse.json()
     const createdTask = createdPayload.data.find(
       (task: CreatedTask & { title: string }) => task.title === createdTitle,
     )
     expect(createdTask).toBeTruthy()
-    createdTasks.push({ id: createdTask.id, title: createdTask.title })
+    createdTasks.push({
+      id: createdTask.id,
+      title: createdTask.title,
+      accessToken,
+    })
 
     const createdCard = page.locator('[data-testid="task-card"]').filter({
       has: page.getByRole('heading', { name: createdTitle }),
@@ -76,7 +99,7 @@ test.describe('task manager browser flow', () => {
 
     await expect(page.getByText('Task updated successfully.').first()).toBeVisible()
     await expect(page.getByRole('heading', { name: editedTitle })).toBeVisible()
-    createdTasks = [{ id: createdTask.id, title: editedTitle }]
+    createdTasks = [{ id: createdTask.id, title: editedTitle, accessToken }]
 
     await page.getByRole('button', { name: /Done/ }).click()
     const editedCard = page.locator('[data-testid="task-card"]').filter({
@@ -97,7 +120,9 @@ test.describe('task manager browser flow', () => {
     await expect(page.getByText('Task deleted successfully.').first()).toBeVisible()
     await expect(page.getByRole('heading', { name: editedTitle })).not.toBeVisible()
 
-    const deletedResponse = await request.get(`${tasksApiUrl}/${createdTask.id}`)
+    const deletedResponse = await request.get(`${tasksApiUrl}/${createdTask.id}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
     expect(deletedResponse.status()).toBe(404)
     createdTasks = []
   })
