@@ -16,12 +16,13 @@ public class TasksApiTests
         await AuthorizeAsync(client, "armand@example.com");
 
         var response = await client.GetAsync(TasksRoute);
-        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<PagedTaskListResponse>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(payload);
         Assert.Equal("Tasks retrieved successfully.", payload.Message);
-        Assert.Empty(payload.Data);
+        Assert.Empty(payload.Data.Items);
+        Assert.Equal(0, payload.Data.TotalItems);
     }
 
     [Fact]
@@ -35,12 +36,12 @@ public class TasksApiTests
         await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Ship feature", "Move task forward", "in_progress", null));
 
         var response = await client.GetAsync($"{TasksRoute}?status=todo");
-        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<PagedTaskListResponse>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(payload);
-        Assert.Single(payload.Data);
-        Assert.Equal("todo", payload.Data[0].Status);
+        Assert.Single(payload.Data.Items);
+        Assert.Equal("todo", payload.Data.Items[0].Status);
     }
 
     [Fact]
@@ -277,12 +278,90 @@ public class TasksApiTests
         await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Second task", "Owned by another user", "todo", null));
 
         var response = await client.GetAsync(TasksRoute);
-        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<List<TaskItemResponse>>>();
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<PagedTaskListResponse>>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(payload);
-        Assert.Single(payload.Data);
-        Assert.Equal("Second task", payload.Data[0].Title);
+        Assert.Single(payload.Data.Items);
+        Assert.Equal("Second task", payload.Data.Items[0].Title);
+
+    }
+
+    [Fact]
+    public async Task GetTasks_ReturnsPagedResults_WhenPageAndPageSizeAreProvided()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
+
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Task one", "First", "todo", null));
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Task two", "Second", "todo", null));
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Task three", "Third", "todo", null));
+
+        var response = await client.GetAsync($"{TasksRoute}?page=2&pageSize=2");
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<PagedTaskListResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal(2, payload.Data.Page);
+        Assert.Equal(2, payload.Data.PageSize);
+        Assert.Equal(3, payload.Data.TotalItems);
+        Assert.Equal(2, payload.Data.TotalPages);
+        Assert.Single(payload.Data.Items);
+    }
+
+    [Fact]
+    public async Task GetTasks_ReturnsSearchFilteredResults_WhenSearchIsProvided()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
+
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Review release notes", "Alpha release", "todo", null));
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Prepare demo", "Beta preview", "todo", null));
+
+        var response = await client.GetAsync($"{TasksRoute}?search=release");
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<PagedTaskListResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Single(payload.Data.Items);
+        Assert.Equal("Review release notes", payload.Data.Items[0].Title);
+        Assert.Equal(1, payload.Data.StatusCounts.All);
+    }
+
+    [Fact]
+    public async Task GetTasks_ReturnsSortedResults_WhenSortByTitleIsProvided()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
+
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Zulu", "Later title", "todo", null));
+        await CreateTaskAsync(client, new CreateOrUpdateTaskRequest("Alpha", "Earlier title", "todo", null));
+
+        var response = await client.GetAsync($"{TasksRoute}?sortBy=title");
+        var payload = await response.Content.ReadFromJsonAsync<ApiSuccessResponse<PagedTaskListResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal(["Alpha", "Zulu"], payload.Data.Items.Select(item => item.Title).ToArray());
+    }
+
+    [Fact]
+    public async Task GetTasks_ReturnsBadRequest_WhenSortByIsInvalid()
+    {
+        using var factory = new TaskApiFactory();
+        using var client = factory.CreateClient();
+        await AuthorizeAsync(client, "armand@example.com");
+
+        var response = await client.GetAsync($"{TasksRoute}?sortBy=priority");
+        var payload = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal("Validation failed.", payload.Message);
+        Assert.Equal(["Sort must be one of: createdAt, dueDate, title."], payload.Errors!["sortBy"]);
     }
 
     [Fact]
@@ -368,6 +447,14 @@ public class TasksApiTests
 
     private sealed record ApiErrorResponse(string Message, Dictionary<string, string[]>? Errors = null);
 
+    private sealed record PagedTaskListResponse(
+        List<TaskItemResponse> Items,
+        int Page,
+        int PageSize,
+        int TotalItems,
+        int TotalPages,
+        TaskStatusCountsResponse StatusCounts);
+
     private sealed record TaskItemResponse(
         int Id,
         string Title,
@@ -376,6 +463,12 @@ public class TasksApiTests
         DateTime CreatedAt,
         DateTime UpdatedAt,
         DateTime? DueDate);
+
+    private sealed record TaskStatusCountsResponse(
+        int All,
+        int Todo,
+        int InProgress,
+        int Done);
 
     private sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, AuthUserResponse User);
 

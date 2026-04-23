@@ -4,6 +4,7 @@ import { EditTaskDialog } from './EditTaskDialog'
 import { TaskFilterBar } from './TaskFilterBar'
 import { TaskForm } from './TaskForm'
 import { TaskList } from './TaskList'
+import { TaskPagination } from './TaskPagination'
 import { useTaskFilters } from '../hooks/useTaskFilters'
 import { useTaskMutations } from '../hooks/useTaskMutations'
 import { useTasks } from '../hooks/useTasks'
@@ -17,9 +18,29 @@ type TaskPageProps = {
 export function TaskPage({ userEmail, onLogout }: TaskPageProps) {
   const [pendingDelete, setPendingDelete] = useState<TaskItem | null>(null)
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null)
-  const { selectedStatus, setSelectedStatus } = useTaskFilters()
-  const { tasks, taskCounts, isLoading, error, reloadTasks } =
-    useTasks(selectedStatus)
+  const {
+    selectedStatus,
+    setSelectedStatus,
+    search,
+    setSearch,
+    sortBy,
+    setSortBy,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+  } = useTaskFilters()
+  const taskQuery = useMemo(
+    () => ({
+      status: selectedStatus,
+      search,
+      sortBy,
+      page,
+      pageSize,
+    }),
+    [page, pageSize, search, selectedStatus, sortBy],
+  )
+  const { taskList, isLoading, error, reloadTasks } = useTasks(taskQuery, setPage)
   const {
     createNewTask,
     updateExistingTask,
@@ -33,6 +54,8 @@ export function TaskPage({ userEmail, onLogout }: TaskPageProps) {
     clearValidationState,
   } = useTaskMutations(reloadTasks)
 
+  const tasks = taskList.items
+  const taskCounts = taskList.statusCounts
   const openTasks = useMemo(
     () => taskCounts.todo + taskCounts.in_progress,
     [taskCounts.in_progress, taskCounts.todo],
@@ -99,7 +122,13 @@ export function TaskPage({ userEmail, onLogout }: TaskPageProps) {
         <TaskFilterBar
           selectedStatus={selectedStatus}
           taskCounts={taskCounts}
+          search={search}
+          sortBy={sortBy}
+          pageSize={pageSize}
           onSelect={setSelectedStatus}
+          onSearchChange={setSearch}
+          onSortChange={setSortBy}
+          onPageSizeChange={setPageSize}
         />
 
         {error ? <div className="notice notice-error">{error}</div> : null}
@@ -118,9 +147,9 @@ export function TaskPage({ userEmail, onLogout }: TaskPageProps) {
           <div className="empty-state">
             <h3>{taskCounts.all === 0 ? 'No tasks yet' : 'No tasks match this filter'}</h3>
             <p>
-              {taskCounts.all === 0
+            {taskCounts.all === 0
                 ? 'Add the first task above to start building out the reviewer-ready workflow.'
-                : 'Try a different status filter or update a task inline.'}
+                : 'Try a different search, status filter, or sort order.'}
             </p>
             {taskCounts.all > 0 ? (
               <button
@@ -135,17 +164,25 @@ export function TaskPage({ userEmail, onLogout }: TaskPageProps) {
         ) : null}
 
         {!isLoading && !error && tasks.length > 0 ? (
-          <TaskList
-            tasks={tasks}
-            updatingTaskId={mutationState.update}
-            deletingTaskId={mutationState.delete}
-            onEditClick={(task) => {
-              clearFeedback()
-              setEditingTask(task)
-            }}
-            onStatusChange={(task, status) => updateTaskStatus(task, status)}
-            onDeleteClick={setPendingDelete}
-          />
+          <>
+            <TaskList
+              tasks={tasks}
+              updatingTaskId={mutationState.update}
+              deletingTaskId={mutationState.delete}
+              onEditClick={(task) => {
+                clearFeedback()
+                setEditingTask(task)
+              }}
+              onStatusChange={(task, status) => updateTaskStatus(task, status)}
+              onDeleteClick={setPendingDelete}
+            />
+            <TaskPagination
+              page={taskList.page}
+              totalPages={taskList.totalPages}
+              totalItems={taskList.totalItems}
+              onPageChange={setPage}
+            />
+          </>
         ) : null}
       </section>
 

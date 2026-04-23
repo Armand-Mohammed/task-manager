@@ -13,17 +13,17 @@ namespace TaskManager.Api.Controllers;
 public class TasksController(ITaskService taskService) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType(typeof(ApiSuccessResponse<IReadOnlyList<TaskItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiSuccessResponse<PagedTaskListResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetTasks([FromQuery] string? status, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetTasks([FromQuery] TaskListQueryRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetCurrentUserId(out var userId))
         {
             return Unauthorized(new ApiErrorResponse("Authentication is required."));
         }
 
-        var result = await taskService.GetTasksAsync(userId, status, cancellationToken);
+        var result = await taskService.GetTasksAsync(userId, request, cancellationToken);
         return ToActionResult(result, "Tasks retrieved successfully.");
     }
 
