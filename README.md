@@ -59,7 +59,23 @@ The Playwright smoke test covers the reviewer-facing browser flow for:
 - create task
 - filter by status
 - search tasks
-- paginate task results
+
+## CI and pull request workflow
+GitHub Actions validates the repository on pushes and pull requests to `main`.
+
+The workflow currently runs:
+- backend restore, build, and API tests
+- frontend install, lint, and production build
+
+The workflow file lives at [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and the detailed publish notes live in [`docs/ci-cd.md`](docs/ci-cd.md).
+
+When publishing a feature branch, keep the sequence strict:
+1. commit the scoped feature changes
+2. push the branch
+3. confirm `origin/<branch>` matches local `HEAD`
+4. create the PR with `gh pr create`
+
+That ordering prevents the empty-PR issue where the branch exists remotely but the newest local commit has not actually reached GitHub yet.
 
 ## Persistence
 Tasks are persisted in PostgreSQL through EF Core and stored in the Docker named volume `postgres-data`.
