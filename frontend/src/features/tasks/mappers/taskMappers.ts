@@ -13,7 +13,7 @@ export function toApiDateValue(value: string) {
     return null
   }
 
-  return `${value}T00:00:00Z`
+  return value
 }
 
 export function getStatusLabel(status: TaskStatus) {
