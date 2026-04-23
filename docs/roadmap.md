@@ -70,7 +70,15 @@ Key learning goal:
 - Authorization enforces what data the user can access.
 
 ## Phase 4: Pagination And Advanced Filtering
+Status: in progress
+
 Expand filtering beyond status and introduce paged list responses.
+
+Completed scope so far:
+- paged task response shape
+- backend query params for `status`, `search`, `sortBy`, `page`, and `pageSize`
+- frontend search, sort, and pagination controls
+- integration tests for pagination, search, and sort behavior
 
 Potential query shape:
 ```http

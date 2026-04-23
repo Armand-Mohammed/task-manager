@@ -1,19 +1,31 @@
 import { apiRequest } from './client'
 import type {
+  PagedTaskList,
   TaskItem,
+  TaskListQuery,
   TaskMutationInput,
-  TaskStatus,
 } from '../features/tasks/types/taskTypes'
 
 const TASKS_ROUTE = '/api/v1/tasks'
 
-export async function getTasks(status?: TaskStatus | 'all') {
-  const query =
-    status && status !== 'all'
-      ? `${TASKS_ROUTE}?status=${encodeURIComponent(status)}`
-      : TASKS_ROUTE
+export async function getTasks(query: TaskListQuery) {
+  const searchParams = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    sortBy: query.sortBy,
+  })
 
-  const response = await apiRequest<TaskItem[]>(query)
+  if (query.status !== 'all') {
+    searchParams.set('status', query.status)
+  }
+
+  if (query.search.trim()) {
+    searchParams.set('search', query.search.trim())
+  }
+
+  const response = await apiRequest<PagedTaskList>(
+    `${TASKS_ROUTE}?${searchParams.toString()}`,
+  )
   return response.data
 }
 

@@ -1,28 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { getTasks } from '../../../api/tasksApi'
-import type { TaskFilter, TaskItem } from '../types/taskTypes'
+import type {
+  PagedTaskList,
+  TaskListQuery,
+  TaskStatusCounts,
+} from '../types/taskTypes'
 
-const emptyTaskCounts = {
+const emptyTaskCounts: TaskStatusCounts = {
   all: 0,
   todo: 0,
   in_progress: 0,
   done: 0,
-} satisfies Record<TaskFilter, number>
-
-function buildTaskCounts(tasks: TaskItem[]) {
-  return {
-    all: tasks.length,
-    todo: tasks.filter((task) => task.status === 'todo').length,
-    in_progress: tasks.filter((task) => task.status === 'in_progress').length,
-    done: tasks.filter((task) => task.status === 'done').length,
-  } satisfies Record<TaskFilter, number>
 }
 
-export function useTasks(selectedStatus: TaskFilter) {
-  const [tasks, setTasks] = useState<TaskItem[]>([])
-  const [taskCounts, setTaskCounts] =
-    useState<Record<TaskFilter, number>>(emptyTaskCounts)
+const emptyTaskList: PagedTaskList = {
+  items: [],
+  page: 1,
+  pageSize: 6,
+  totalItems: 0,
+  totalPages: 0,
+  statusCounts: emptyTaskCounts,
+}
+
+export function useTasks(query: TaskListQuery, onPageAdjust?: (page: number) => void) {
+  const [taskList, setTaskList] = useState<PagedTaskList>(emptyTaskList)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -31,13 +33,18 @@ export function useTasks(selectedStatus: TaskFilter) {
     setError(null)
 
     try {
-      const [allTasks, visibleTasks] =
-        selectedStatus === 'all'
-          ? await Promise.all([getTasks('all'), Promise.resolve<TaskItem[]>([])])
-          : await Promise.all([getTasks('all'), getTasks(selectedStatus)])
+      const nextTaskList = await getTasks(query)
 
-      setTaskCounts(buildTaskCounts(allTasks))
-      setTasks(selectedStatus === 'all' ? allTasks : visibleTasks)
+      if (
+        nextTaskList.totalPages > 0 &&
+        nextTaskList.page > nextTaskList.totalPages &&
+        onPageAdjust
+      ) {
+        onPageAdjust(nextTaskList.totalPages)
+        return
+      }
+
+      setTaskList(nextTaskList)
     } catch (error) {
       setError(
         error instanceof ApiError
@@ -47,15 +54,14 @@ export function useTasks(selectedStatus: TaskFilter) {
     } finally {
       setIsLoading(false)
     }
-  }, [selectedStatus])
+  }, [onPageAdjust, query])
 
   useEffect(() => {
     void loadTasks()
   }, [loadTasks])
 
   return {
-    tasks,
-    taskCounts,
+    taskList,
     isLoading,
     error,
     reloadTasks: loadTasks,

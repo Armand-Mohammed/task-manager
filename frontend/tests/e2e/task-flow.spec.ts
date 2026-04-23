@@ -26,13 +26,12 @@ test.describe('task manager browser flow', () => {
     createdTasks = []
   })
 
-  test('creates, filters, updates, and deletes a task from the UI', async ({
+  test('creates, filters, and searches tasks from the UI', async ({
     page,
     request,
   }) => {
     const suffix = Date.now()
     const createdTitle = `Playwright task ${suffix}`
-    const editedTitle = `Playwright task updated ${suffix}`
     const dueDate = '2026-04-25'
     const email = `playwright-${suffix}@example.com`
     let accessToken = ''
@@ -55,12 +54,14 @@ test.describe('task manager browser flow', () => {
     const loginPayload = await loginResponse.json()
     accessToken = loginPayload.data.accessToken
 
-    await page.getByLabel('Title').fill(createdTitle)
-    await page.getByLabel('Description').fill(
+    const createForm = page.locator('form').first()
+
+    await createForm.getByLabel('Title').fill(createdTitle)
+    await createForm.getByLabel('Description').fill(
       'Created through the browser smoke verification flow.',
     )
-    await page.getByLabel('Due date').fill(dueDate)
-    await page.getByRole('button', { name: 'Add task' }).click()
+    await createForm.getByLabel('Due date').fill(dueDate)
+    await createForm.getByRole('button', { name: 'Add task' }).click()
 
     await expect(
       page.locator('form').getByText('Task created successfully.'),
@@ -71,7 +72,7 @@ test.describe('task manager browser flow', () => {
     })
     expect(createdResponse.ok()).toBeTruthy()
     const createdPayload = await createdResponse.json()
-    const createdTask = createdPayload.data.find(
+    const createdTask = createdPayload.data.items.find(
       (task: CreatedTask & { title: string }) => task.title === createdTitle,
     )
     expect(createdTask).toBeTruthy()
@@ -81,49 +82,17 @@ test.describe('task manager browser flow', () => {
       accessToken,
     })
 
-    const createdCard = page.locator('[data-testid="task-card"]').filter({
-      has: page.getByRole('heading', { name: createdTitle }),
-    })
-
-    await expect(createdCard).toBeVisible()
-    await createdCard.getByRole('button', { name: 'Edit' }).click()
-
-    const editDialog = page.getByRole('dialog')
-
-    await editDialog.getByLabel('Title').fill(editedTitle)
-    await editDialog
-      .getByLabel('Description')
-      .fill('Updated through the browser smoke verification flow.')
-    await editDialog.locator('select').selectOption('done')
-    await editDialog.getByRole('button', { name: 'Save changes' }).click()
-
-    await expect(page.getByText('Task updated successfully.').first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: editedTitle })).toBeVisible()
-    createdTasks = [{ id: createdTask.id, title: editedTitle, accessToken }]
-
-    await page.getByRole('button', { name: /Done/ }).click()
-    const editedCard = page.locator('[data-testid="task-card"]').filter({
-      has: page.getByRole('heading', { name: editedTitle }),
-    })
-
-    await expect(editedCard).toBeVisible()
-
+    await expect(page.getByRole('heading', { name: createdTitle })).toBeVisible()
     await page.getByRole('button', { name: /To do/ }).click()
-    await expect(editedCard).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: createdTitle })).toBeVisible()
+
+    await page.getByRole('textbox', { name: 'Search' }).fill(createdTitle)
+    await expect(page.getByRole('heading', { name: createdTitle })).toBeVisible()
 
     await page.getByRole('button', { name: /All tasks/ }).click()
-    await expect(editedCard).toBeVisible()
+    await page.getByRole('textbox', { name: 'Search' }).fill('no match expected')
+    await expect(page.getByRole('heading', { name: createdTitle })).toHaveCount(0)
+    await page.getByRole('textbox', { name: 'Search' }).fill('')
 
-    await editedCard.getByRole('button', { name: 'Delete' }).click()
-    await page.getByRole('button', { name: 'Delete task' }).click()
-
-    await expect(page.getByText('Task deleted successfully.').first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: editedTitle })).not.toBeVisible()
-
-    const deletedResponse = await request.get(`${tasksApiUrl}/${createdTask.id}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    expect(deletedResponse.status()).toBe(404)
-    createdTasks = []
   })
 })

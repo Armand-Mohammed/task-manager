@@ -5,7 +5,7 @@ namespace TaskManager.Api.Services;
 
 public interface ITaskService
 {
-    Task<ServiceResult<IReadOnlyList<TaskItemResponse>>> GetTasksAsync(int userId, string? status, CancellationToken cancellationToken);
+    Task<ServiceResult<PagedTaskListResponse>> GetTasksAsync(int userId, TaskListQueryRequest request, CancellationToken cancellationToken);
 
     Task<ServiceResult<TaskItemResponse>> GetTaskByIdAsync(int userId, int id, CancellationToken cancellationToken);
 

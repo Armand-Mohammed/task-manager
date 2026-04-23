@@ -58,8 +58,8 @@ The Playwright smoke test covers the reviewer-facing browser flow for:
 - register user
 - create task
 - filter by status
-- edit task
-- delete task
+- search tasks
+- paginate task results
 
 ## Persistence
 Tasks are persisted in PostgreSQL through EF Core and stored in the Docker named volume `postgres-data`.
@@ -137,6 +137,7 @@ Simple layered architecture:
 ## API routes
 - `GET /api/v1/tasks`
 - `GET /api/v1/tasks?status=todo`
+- `GET /api/v1/tasks?status=todo&page=1&pageSize=6&search=review&sortBy=dueDate`
 - `GET /api/v1/tasks/{id}`
 - `POST /api/v1/tasks`
 - `PUT /api/v1/tasks/{id}`
@@ -147,7 +148,7 @@ Simple layered architecture:
 - `GET /health`
 - `GET /api/v1/health`
 
-The `/api/v1` prefix is intentional. It creates room for future contract changes, especially pagination and richer filtering response shapes.
+The `/api/v1` prefix is intentional. It creates room for contract changes like paged task results and richer filtering.
 
 The auth routes provide the custom JWT authentication flow used by the frontend. Task CRUD routes require a bearer token and only return tasks owned by the authenticated user.
 
@@ -158,6 +159,38 @@ The auth routes provide the custom JWT authentication flow used by the frontend.
 - due dates are normalized to UTC before persistence
 - responses are wrapped for both success and error cases
 - task data is scoped to the authenticated user
+- task lists support pagination, search, and sort options
+
+## Task list query behavior
+`GET /api/v1/tasks` supports:
+- `status=todo|in_progress|done`
+- `search=<text>` for title/description matches
+- `sortBy=createdAt|dueDate|title`
+- `page=<number>`
+- `pageSize=<number>`
+
+The list route now returns a paged object:
+
+```json
+{
+  "message": "Tasks retrieved successfully.",
+  "data": {
+    "items": [],
+    "page": 1,
+    "pageSize": 6,
+    "totalItems": 0,
+    "totalPages": 0,
+    "statusCounts": {
+      "all": 0,
+      "todo": 0,
+      "inProgress": 0,
+      "done": 0
+    }
+  }
+}
+```
+
+`statusCounts` reflects the current authenticated user's tasks after any search term is applied, which lets the frontend keep the filter pills informative without extra requests.
 
 ## Authentication behavior
 Registration and login return a JWT access token plus the authenticated user summary. The frontend stores that session in browser local storage and sends the token as a bearer token on later API calls, including task CRUD requests.

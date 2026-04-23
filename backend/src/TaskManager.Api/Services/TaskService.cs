@@ -8,19 +8,35 @@ namespace TaskManager.Api.Services;
 
 public class TaskService(ITaskRepository taskRepository) : ITaskService
 {
-    public async Task<ServiceResult<IReadOnlyList<TaskItemResponse>>> GetTasksAsync(int userId, string? status, CancellationToken cancellationToken)
+    public async Task<ServiceResult<PagedTaskListResponse>> GetTasksAsync(int userId, TaskListQueryRequest request, CancellationToken cancellationToken)
     {
         TaskStatusValue parsedStatus = default;
+        var normalizedSearch = NormalizeSearch(request.Search);
+        var normalizedSortBy = NormalizeSortBy(request.SortBy);
 
-        if (!string.IsNullOrWhiteSpace(status) && !TaskStatusMapper.TryParse(status, out parsedStatus))
+        if (!string.IsNullOrWhiteSpace(request.Status) && !TaskStatusMapper.TryParse(request.Status, out parsedStatus))
         {
-            return ServiceResult<IReadOnlyList<TaskItemResponse>>.Failure(ValidationError("status", "Status must be one of: todo, in_progress, done."));
+            return ServiceResult<PagedTaskListResponse>.Failure(ValidationError("status", "Status must be one of: todo, in_progress, done."));
         }
 
-        TaskStatusValue? filter = string.IsNullOrWhiteSpace(status) ? null : parsedStatus;
-        var tasks = await taskRepository.GetAllAsync(userId, filter, cancellationToken);
+        if (normalizedSortBy is null)
+        {
+            return ServiceResult<PagedTaskListResponse>.Failure(ValidationError("sortBy", "Sort must be one of: createdAt, dueDate, title."));
+        }
 
-        return ServiceResult<IReadOnlyList<TaskItemResponse>>.Success(tasks.Select(MapToResponse).ToList());
+        TaskStatusValue? filter = string.IsNullOrWhiteSpace(request.Status) ? null : parsedStatus;
+        var result = await taskRepository.GetAllAsync(
+            new TaskListQuery(userId, filter, normalizedSearch, normalizedSortBy, request.Page, request.PageSize),
+            cancellationToken);
+        var totalPages = result.TotalItems == 0 ? 0 : (int)Math.Ceiling(result.TotalItems / (double)request.PageSize);
+
+        return ServiceResult<PagedTaskListResponse>.Success(new PagedTaskListResponse(
+            result.Items.Select(MapToResponse).ToList(),
+            request.Page,
+            request.PageSize,
+            result.TotalItems,
+            totalPages,
+            result.StatusCounts));
     }
 
     public async Task<ServiceResult<TaskItemResponse>> GetTaskByIdAsync(int userId, int id, CancellationToken cancellationToken)
@@ -151,6 +167,25 @@ public class TaskService(ITaskRepository taskRepository) : ITaskService
             taskItem.CreatedAt,
             taskItem.UpdatedAt,
             taskItem.DueDate);
+
+    private static string? NormalizeSearch(string? search) =>
+        string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+
+    private static string? NormalizeSortBy(string? sortBy)
+    {
+        if (string.IsNullOrWhiteSpace(sortBy))
+        {
+            return "createdAt";
+        }
+
+        return sortBy.Trim() switch
+        {
+            "createdAt" => "createdAt",
+            "dueDate" => "dueDate",
+            "title" => "title",
+            _ => null
+        };
+    }
 
     private static ServiceError ValidationError(string key, string message) =>
         new(ServiceErrorType.Validation, "Validation failed.", new Dictionary<string, string[]>
