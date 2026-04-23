@@ -28,10 +28,10 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Restore backend packages
-        run: dotnet restore backend/src/TaskManager.Api/TaskManager.Api.csproj
+        run: dotnet restore backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj
 
       - name: Build backend
-        run: dotnet build backend/src/TaskManager.Api/TaskManager.Api.csproj --no-restore -v minimal
+        run: dotnet build backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj --no-restore -v minimal
 
       - name: Test backend
         run: dotnet test backend/tests/TaskManager.Api.Tests/TaskManager.Api.Tests.csproj --no-build -v minimal
